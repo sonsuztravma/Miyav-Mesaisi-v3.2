@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { deleteState, loadState, registerAutoSave, saveState } from './kit/platform';
+import { gameEvents } from './events';
 import { BootScene } from './scenes/BootScene';
-import { HomeScene, gameEvents } from './scenes/HomeScene';
+import { HomeScene } from './scenes/HomeScene';
 import { HudController } from './hud';
 import { gameAudio } from './audio';
 import { PhotoAlbumStore } from './album';
@@ -446,6 +447,7 @@ async function bootstrap(): Promise<void> {
     { intervalMs: 15000, key: SAVE_STORAGE_KEY },
   );
 
+  gameEvents.on('boot-progress', (p: number) => hud.setLoadingProgress(p));
   gameEvents.on('hud', (snap: HudSnapshot) => hud.update(snap));
   gameEvents.on('toast', (msg: string) => hud.showToast(msg));
   gameEvents.on('request-photo', () => triggerTakePhoto());

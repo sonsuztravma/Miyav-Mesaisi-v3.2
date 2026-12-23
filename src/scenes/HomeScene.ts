@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import EventEmitter from 'eventemitter3';
+import { gameEvents } from '../events';
 import {
   ADOPTION_POOL,
+  ANIM_PACKS,
   BREED_INFO,
   DAY_CYCLE_SECONDS,
   DEFAULT_DIFFICULTY,
@@ -204,7 +205,7 @@ interface InteractTarget {
   ref: CatEntity | StationEntity | PlantEntity | HiddenToyEntity | RoomId | null;
 }
 
-export const gameEvents = new EventEmitter();
+export { gameEvents };
 
 export class HomeScene extends Phaser.Scene {
   private screen: ScreenMode = 'title';
@@ -534,6 +535,38 @@ export class HomeScene extends Phaser.Scene {
 
     this.emitHudSnapshot();
     gameEvents.emit('scene-ready');
+    this.startBackgroundAssetLoads();
+  }
+
+  private startBackgroundAssetLoads(): void {
+    // Decode audio asynchronously without blocking title screen readiness
+    void gameAudio.init();
+
+    // Stream video-generated animation packs in the background after the scene is already playable
+    if (!this.anims.exists('player_idle') && !this.load.isLoading()) {
+      this.load.on('loaderror', (file: { key?: string }) => {
+        console.warn('[HomeScene] background asset failed:', file?.key);
+      });
+      for (const packName of ANIM_PACKS) {
+        this.load.pack(`${packName}_pack`, `assets/${packName}/pack.json`);
+      }
+      this.load.once('complete', () => this.onBackgroundAnimsLoaded());
+      this.load.start();
+    }
+  }
+
+  private onBackgroundAnimsLoaded(): void {
+    if (!this.sys?.isActive()) return;
+    if (!this.isRestingOnCouch && !this.playerActionAnim && this.anims.exists('player_idle')) {
+      this.playerAnim = 'player_idle';
+      this.applySpriteOriginAndAnim(this.player, 'player_idle', true, 1);
+    }
+    for (const c of this.allCats) {
+      if (c.behavior !== 'couch_cuddle') {
+        c.currentAnim = '';
+        this.applyBreedVisuals(c, false);
+      }
+    }
   }
 
   // ---- Public API called by HUD / main.ts / window.game ----

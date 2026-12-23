@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
-import { ANIM_PACKS } from '../config';
-import { gameAudio } from '../audio';
+import { gameEvents } from '../events';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -17,10 +16,15 @@ export class BootScene extends Phaser.Scene {
 
     this.load.on('progress', (p: number) => {
       barFill.width = (barW - 6) * p;
+      gameEvents.emit('boot-progress', p);
+    });
+
+    this.load.on('loaderror', (file: { key?: string }) => {
+      console.warn('[BootScene] asset failed:', file?.key);
     });
 
     // Background & static props
-    this.load.image('home_floor', 'assets/bg/home_floor.png');
+    this.load.image('home_floor', 'assets/bg/home_floor.jpg');
     this.load.image('sofa', 'assets/sprites/sofa.png');
     this.load.image('cat_tree', 'assets/sprites/cat_tree.png');
     this.load.image('rug', 'assets/sprites/rug.png');
@@ -64,18 +68,10 @@ export class BootScene extends Phaser.Scene {
       frameHeight: 512,
     });
 
-    // Video-generated character animation packs (ignore missing gracefully)
-    for (const packName of ANIM_PACKS) {
-      this.load.pack(`${packName}_pack`, `assets/${packName}/pack.json`);
-    }
-
     this.load.once('complete', () => {
       barBg.destroy();
       barFill.destroy();
     });
-
-    // Kick off audio decode asynchronously
-    void gameAudio.init();
   }
 
   create(): void {

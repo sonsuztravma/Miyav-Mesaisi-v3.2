@@ -499,6 +499,12 @@ export class HudController {
     });
   }
 
+  setLoadingProgress(progress01: number): void {
+    if (this.isReady) return;
+    const pct = Math.max(1, Math.min(99, Math.round(progress01 * 100)));
+    this.btnStart.textContent = `Yükleniyor... %${pct}`;
+  }
+
   setReady(highScore: number, savedData: SaveDataV1 | null, saveSlotsCount = 0): void {
     this.isReady = true;
     const savedTotalCats =
